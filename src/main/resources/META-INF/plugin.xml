@@ -2,8 +2,7 @@
     <!-- 發佈後 id 就不能再改 -->
     <id>com.twstock.watch</id>
     <name>TW Stock Watch</name>
-    <!-- 發佈前請改成你自己的名稱 -->
-    <vendor>TWStock</vendor>
+    <vendor url="https://github.com/wjs09211/TWStockWatch">wjs09211</vendor>
 
     <description><![CDATA[
         <p>Taiwan stock quotes in a tool window, so you can follow the market without leaving your IDE.</p>
