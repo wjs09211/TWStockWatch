@@ -1,6 +1,6 @@
 <idea-plugin>
     <!-- 發佈後 id 就不能再改 -->
-    <id>com.twstock.helloworld</id>
+    <id>com.twstock.watch</id>
     <name>TW Stock Watch</name>
     <!-- 發佈前請改成你自己的名稱 -->
     <vendor>TWStock</vendor>
