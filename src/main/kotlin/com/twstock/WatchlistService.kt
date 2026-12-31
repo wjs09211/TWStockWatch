@@ -52,6 +52,9 @@ class WatchlistService : PersistentStateComponent<WatchlistService.WatchlistStat
     }
 
     companion object {
+        /** 整份清單用一次請求查完；實測單次帶 108 個代號正常。 */
+        const val MAX_SIZE = 100
+
         @Topic.AppLevel
         val TOPIC: Topic<Listener> = Topic(Listener::class.java, Topic.BroadcastDirection.NONE)
 

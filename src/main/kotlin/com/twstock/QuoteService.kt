@@ -26,7 +26,7 @@ class QuoteService : Disposable {
         fun quotesUpdated()
     }
 
-    private class Lookup(val code: String, val callback: (Result<Quote?>) -> Unit) {
+    private class Lookup(code: String, val callback: (Result<Quote?>) -> Unit) {
         val channels = listOf("tse_$code.tw", "otc_$code.tw")
     }
 
@@ -36,7 +36,6 @@ class QuoteService : Disposable {
     private val lookups = mutableListOf<Lookup>()
     private val quotes = HashMap<String, Quote>()
     private var loading = false
-    private var cursor = 0
 
     var statusText = "載入中…"
         private set
@@ -81,9 +80,10 @@ class QuoteService : Disposable {
 
         schedule.started(now)
         loading = true
-        val pending = lookups.take(MAX_LOOKUPS)
-        lookups.subList(0, pending.size).clear()
-        val channels = listOf(TwseClient.TAIEX, TwseClient.TPEX) + pending.flatMap { it.channels } + nextBatch()
+        val pending = lookups.toList()
+        lookups.clear()
+        val channels = listOf(TwseClient.TAIEX, TwseClient.TPEX) + pending.flatMap { it.channels } +
+            WatchlistService.getInstance().channels
         AppExecutorUtil.getAppExecutorService().execute {
             val result = runCatching {
                 TwseClient.fetch(channels).also { check(it.isNotEmpty()) { "Empty quote response" } }
@@ -93,15 +93,6 @@ class QuoteService : Disposable {
                 finish(result, pending)
             }
         }
-    }
-
-    /** 自選股很多時分批輪流查，每次仍只送一個請求。 */
-    private fun nextBatch(): List<String> {
-        val all = WatchlistService.getInstance().channels
-        if (all.size <= BATCH_SIZE) return all.toList()
-        val start = cursor % all.size
-        cursor = (start + BATCH_SIZE) % all.size
-        return List(BATCH_SIZE) { all[(start + it) % all.size] }
     }
 
     private fun finish(result: Result<List<Quote>>, pending: List<Lookup>) {
@@ -136,10 +127,6 @@ class QuoteService : Disposable {
         ApplicationManager.getApplication().invokeLater(block, ModalityState.any())
 
     companion object {
-        // 實測單一請求可帶 100 檔；扣掉兩個指數與查詢代號用的名額
-        private const val MAX_LOOKUPS = 4
-        private const val BATCH_SIZE = 90
-
         fun getInstance(): QuoteService = service()
 
         /** 開發時可用 twstock.now（例如 2027-01-04T08:59:30）把時鐘調到指定的台灣時間。 */

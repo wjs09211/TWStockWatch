@@ -158,10 +158,15 @@ class StockPanel : JPanel(BorderLayout()), QuoteService.View, Disposable {
             input.isEnabled = true
             input.requestFocusInWindow()
             result.onSuccess { if (it == null) status.text = "找不到代號 $code" else insert(it) }
+                .onFailure { status.text = "查詢 $code 失敗，請再按一次 Enter" }
         }
     }
 
     private fun insert(q: Quote) {
+        if (q.channel !in watchlist && watchlist.size >= WatchlistService.MAX_SIZE) {
+            status.text = "自選股最多 ${WatchlistService.MAX_SIZE} 檔，請先移除其他股票"
+            return
+        }
         input.text = ""
         status.text = if (q.channel in watchlist) "${q.name} 已在清單中" else "已加入 ${q.name}"
         service.add(q.channel)

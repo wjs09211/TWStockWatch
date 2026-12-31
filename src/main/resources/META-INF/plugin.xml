@@ -17,13 +17,4 @@
                     factoryClass="com.twstock.ui.StockToolWindowFactory"/>
         <postStartupActivity implementation="com.twstock.ui.AutoOpenActivity"/>
     </extensions>
-
-    <actions>
-        <action id="com.twstock.helloworld.HelloWorldAction"
-                class="com.twstock.helloworld.HelloWorldAction"
-                text="Hello World"
-                description="Show a Hello World dialog">
-            <add-to-group group-id="ToolsMenu" anchor="first"/>
-        </action>
-    </actions>
 </idea-plugin>
