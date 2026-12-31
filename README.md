@@ -4,6 +4,8 @@
 
 本專案使用 [Claude Code](https://claude.com/claude-code) 開發。
 
+![TW Stock 工具視窗：指數、自選股與最佳五檔](doc/tool-window.png)
+
 ## 功能
 
 - 加權指數、櫃買指數

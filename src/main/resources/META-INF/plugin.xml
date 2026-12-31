@@ -6,7 +6,25 @@
     <vendor>TWStock</vendor>
 
     <description><![CDATA[
-        <p>Watch Taiwan stock quotes in a tool window: TAIEX and TPEx indices, a personal watchlist, and the five best bids and asks.</p>
+        <p>Taiwan stock quotes in a tool window, so you can follow the market without leaving your IDE.</p>
+        <ul>
+            <li>TAIEX and TPEx indices</li>
+            <li>Watchlist of up to 100 listed (TWSE) and OTC (TPEx) stocks, shared across projects</li>
+            <li>Open, high, low, previous close, price limits, and the five best bids and asks</li>
+            <li>Updates about every 5 seconds during trading hours</li>
+        </ul>
+        <p>To start, open the <b>TW Stock</b> tool window on the right, type a stock code such as <code>2330</code>, and press Enter. The interface is in Traditional Chinese. Rising prices are red and falling prices are green, as is customary in Taiwan.</p>
+        <p>Quotes come from the Taiwan Stock Exchange market information website and may be delayed or unavailable. They are for reference only and are not investment advice. This plugin is not affiliated with the Taiwan Stock Exchange.</p>
+        <hr/>
+        <p>在 IDE 的工具視窗查看台股報價。</p>
+        <ul>
+            <li>加權指數、櫃買指數</li>
+            <li>自選股最多 100 檔，支援上市與上櫃，所有專案共用</li>
+            <li>開高低收、漲跌停與最佳五檔</li>
+            <li>盤中約每 5 秒更新，紅漲綠跌</li>
+        </ul>
+        <p>使用方式：打開右側的 <b>TW Stock</b> 工具視窗，輸入股票代號（例如 <code>2330</code>）後按 Enter。</p>
+        <p>報價來自證交所基本市況報導網站，可能延遲或中斷，僅供參考，不構成投資建議。本插件與臺灣證券交易所無關。</p>
     ]]></description>
 
     <!-- 只依賴共用平台，因此所有 JetBrains IDE 都能安裝 -->
