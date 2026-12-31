@@ -62,4 +62,7 @@ intellijPlatformTesting.runIde.register("runPyCharm") {
 tasks.withType<RunIdeTask>().configureEach {
     // 開專案後直接顯示台股視窗，方便測試
     systemProperty("twstock.autoOpen", "true")
+    // 模擬盤中用，由 dev/simulate_market.py 帶入
+    providers.gradleProperty("twstockApiUrl").orNull?.let { systemProperty("twstock.apiUrl", it) }
+    providers.gradleProperty("twstockNow").orNull?.let { systemProperty("twstock.now", it) }
 }

@@ -8,11 +8,11 @@ import com.intellij.openapi.components.service
 import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.util.Disposer
 import com.intellij.util.concurrency.AppExecutorUtil
-import java.time.DayOfWeek
-import java.time.LocalTime
+import java.time.Clock
+import java.time.Duration
+import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
 
 /**
@@ -31,6 +31,7 @@ class QuoteService : Disposable {
     }
 
     private val schedule = PollSchedule()
+    private val clock = marketClock()
     private val views = mutableListOf<View>()
     private val lookups = mutableListOf<Lookup>()
     private val quotes = HashMap<String, Quote>()
@@ -76,7 +77,7 @@ class QuoteService : Disposable {
         // 沒有任何視窗顯示就不查
         if (loading || (lookups.isEmpty() && views.none { it.isShowing() })) return
         val now = System.nanoTime() / 1_000_000
-        if (!schedule.isDue(now, isTradingHours() && hasTodayQuotes())) return
+        if (!schedule.isDue(now, session().fastPolling)) return
 
         schedule.started(now)
         loading = true
@@ -106,8 +107,11 @@ class QuoteService : Disposable {
     private fun finish(result: Result<List<Quote>>, pending: List<Lookup>) {
         result.onSuccess { list ->
             schedule.succeeded()
-            // 這次沒有成交價就沿用上一次的，避免畫面閃成空白
-            for (q in list) quotes[q.channel] = if (q.price == null) q.copy(price = quotes[q.channel]?.price) else q
+            for (q in list) {
+                // 這次沒有成交價就沿用同一天的上一筆，避免畫面閃成空白
+                val last = quotes[q.channel]?.takeIf { it.date == q.date }
+                quotes[q.channel] = if (q.price == null) q.copy(price = last?.price) else q
+            }
             statusText = describeSession()
         }.onFailure { e ->
             val delay = schedule.failed() / 1000
@@ -122,28 +126,11 @@ class QuoteService : Disposable {
 
     private fun describeSession(): String {
         val index = quotes[TwseClient.TAIEX]
-        val session = when {
-            !isTradingHours() -> "非交易時段"
-            hasTodayQuotes() -> "盤中"
-            else -> "今日尚無報價，可能休市"
-        }
         val day = index?.date?.takeIf { it.length == 8 }?.let { "${it.substring(4, 6)}/${it.substring(6)} " }.orEmpty()
-        return "$session · $day${index?.time.orEmpty()} · 來源：證交所"
+        return "${session().label} · $day${index?.time.orEmpty()} · 來源：證交所"
     }
 
-    /** 國定假日不會有當天的報價，所以用報價日期判斷有沒有開市，不必維護假日表。 */
-    private fun hasTodayQuotes(): Boolean {
-        val date = quotes[TwseClient.TAIEX]?.date?.ifEmpty { null } ?: return true
-        return date == taipeiNow().toLocalDate().format(DateTimeFormatter.BASIC_ISO_DATE)
-    }
-
-    private fun isTradingHours(): Boolean {
-        val now = taipeiNow()
-        val weekend = now.dayOfWeek == DayOfWeek.SATURDAY || now.dayOfWeek == DayOfWeek.SUNDAY
-        return !weekend && now.toLocalTime() in LocalTime.of(9, 0)..LocalTime.of(13, 35)
-    }
-
-    private fun taipeiNow() = ZonedDateTime.now(ZoneId.of("Asia/Taipei"))
+    private fun session() = MarketSession.of(ZonedDateTime.now(clock), quotes[TwseClient.TAIEX]?.date)
 
     private fun onEdt(block: () -> Unit) =
         ApplicationManager.getApplication().invokeLater(block, ModalityState.any())
@@ -154,5 +141,13 @@ class QuoteService : Disposable {
         private const val BATCH_SIZE = 90
 
         fun getInstance(): QuoteService = service()
+
+        /** 開發時可用 twstock.now（例如 2027-01-04T08:59:30）把時鐘調到指定的台灣時間。 */
+        private fun marketClock(): Clock {
+            val clock = Clock.system(ZoneId.of("Asia/Taipei"))
+            val start = System.getProperty("twstock.now") ?: return clock
+            val target = LocalDateTime.parse(start).atZone(clock.zone).toInstant()
+            return Clock.offset(clock, Duration.between(clock.instant(), target))
+        }
     }
 }

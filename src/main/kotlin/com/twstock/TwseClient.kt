@@ -10,10 +10,14 @@ object TwseClient {
     const val TAIEX = "tse_t00.tw"
     const val TPEX = "otc_o00.tw"
 
+    /** 開發時可用 twstock.apiUrl 指到模擬伺服器，見 dev/simulate_market.py。 */
+    private val API_URL: String =
+        System.getProperty("twstock.apiUrl") ?: "https://mis.twse.com.tw/stock/api/getStockInfo.jsp"
+
     /** 一次請求查完所有 [channels]；呼叫端負責控制頻率與數量，見 [QuoteService]。 */
     fun fetch(channels: List<String>): List<Quote> {
         val exCh = URLEncoder.encode(channels.distinct().joinToString("|"), Charsets.UTF_8)
-        val url = "https://mis.twse.com.tw/stock/api/getStockInfo.jsp?json=1&delay=0&ex_ch=$exCh"
+        val url = "$API_URL?json=1&delay=0&ex_ch=$exCh"
         return parse(HttpRequests.request(url).connectTimeout(10_000).readTimeout(10_000).readString())
     }
 
@@ -31,8 +35,8 @@ object TwseClient {
             channel = "${exchange}_$code.tw",
             code = code,
             name = name,
-            // 盤中兩次撮合之間 z 會是 "-"，改取最近一筆成交
-            price = o.number("z") ?: lastTrade?.number("z") ?: o.number("pz"),
+            // 盤中兩次撮合之間 z 會是 "-"，改取最近一筆成交；不用 pz，那是試撮價
+            price = o.number("z") ?: lastTrade?.number("z"),
             previousClose = o.number("y"),
             open = o.number("o"),
             high = o.number("h"),

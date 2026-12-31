@@ -17,4 +17,10 @@ class TwseClientTest {
         assertEquals(listOf(Level(603.0, 19)), quote.bids)
         assertTrue(quote.asks.isEmpty())
     }
+
+    @Test
+    fun `does not show the trial match price before the first trade`() {
+        val json = """{"msgArray":[{"c":"2330","n":"台積電","ex":"tse","z":"-","pz":"2200.0000","y":"2150.0000"}]}"""
+        assertEquals(null, TwseClient.parse(json).single().price)
+    }
 }
