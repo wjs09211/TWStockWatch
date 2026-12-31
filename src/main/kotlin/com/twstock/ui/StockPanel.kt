@@ -31,6 +31,7 @@ import java.time.DayOfWeek
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.swing.Icon
@@ -44,7 +45,9 @@ import javax.swing.table.TableCellRenderer
 
 /** 台股工具視窗主畫面：指數、自選股表格、個股明細。 */
 class StockPanel : JPanel(BorderLayout()), Disposable {
-    private val watchlist = WatchlistService.getInstance().channels
+    private val service = WatchlistService.getInstance()
+    private val watchlist get() = service.channels
+    private var selectedChannel: String? = null
     private val quotes = HashMap<String, Quote>()
 
     private val taiex = IndexCard("加權指數")
@@ -66,6 +69,10 @@ class StockPanel : JPanel(BorderLayout()), Disposable {
 
     @Volatile
     private var lastFetch = 0L
+
+    /** 最近一次加權指數報價的交易日；還沒查過時為 null。 */
+    @Volatile
+    private var quoteDate: String? = null
 
     init {
         setUpTable()
@@ -98,9 +105,12 @@ class StockPanel : JPanel(BorderLayout()), Disposable {
         if (watchlist.isNotEmpty()) table.setRowSelectionInterval(0, 0)
         showSelected()
 
+        ApplicationManager.getApplication().messageBus.connect(this)
+            .subscribe(WatchlistService.TOPIC, WatchlistService.Listener { onWatchlistChanged() })
+
         val timer = AppExecutorUtil.getAppScheduledExecutorService().scheduleWithFixedDelay({
-            // 視窗沒顯示就不查；盤中每 5 秒，收盤後每分鐘
-            val interval = if (isMarketOpen()) 5_000 else 60_000
+            // 視窗沒顯示就不查；盤中每 5 秒，收盤或休市每分鐘
+            val interval = if (isTradingHours() && hasTodayQuotes()) 5_000 else 60_000
             if (isShowing && System.currentTimeMillis() - lastFetch >= interval) refresh()
         }, 5, 5, TimeUnit.SECONDS)
         Disposer.register(this) { timer.cancel(false) }
@@ -115,7 +125,10 @@ class StockPanel : JPanel(BorderLayout()), Disposable {
             selectionModel.selectionMode = ListSelectionModel.SINGLE_SELECTION
             tableHeader.reorderingAllowed = false
             emptyText.text = "還沒有自選股，在上方輸入代號加入"
-            selectionModel.addListSelectionListener { showSelected() }
+            selectionModel.addListSelectionListener {
+                selectedChannel = watchlist.getOrNull(selectedRow)
+                showSelected()
+            }
         }
         val headerRenderer = table.tableHeader.defaultRenderer
         table.tableHeader.defaultRenderer = TableCellRenderer { t, value, selected, focus, row, column ->
@@ -170,8 +183,15 @@ class StockPanel : JPanel(BorderLayout()), Disposable {
         tpex.show(quotes[TwseClient.TPEX])
         if (watchlist.isNotEmpty()) model.fireTableRowsUpdated(0, watchlist.size - 1)
         showSelected()
-        val time = result.maxOfOrNull { it.time }.orEmpty()
-        status.text = "${if (isMarketOpen()) "盤中" else "非交易時段"} · 報價時間 $time · 來源：證交所"
+        val index = quotes[TwseClient.TAIEX]
+        quoteDate = index?.date?.ifEmpty { null }
+        val session = when {
+            !isTradingHours() -> "非交易時段"
+            hasTodayQuotes() -> "盤中"
+            else -> "今日尚無報價，可能休市"
+        }
+        val day = quoteDate?.takeIf { it.length == 8 }?.let { "${it.substring(4, 6)}/${it.substring(6)} " }.orEmpty()
+        status.text = "$session · $day${index?.time.orEmpty()} · 來源：證交所"
     }
 
     private fun showError(e: Throwable) {
@@ -200,34 +220,30 @@ class StockPanel : JPanel(BorderLayout()), Disposable {
     private fun insert(q: Quote) {
         input.text = ""
         quotes[q.channel] = q
-        var row = watchlist.indexOf(q.channel)
-        if (row < 0) {
-            watchlist.add(q.channel)
-            row = watchlist.size - 1
-            model.fireTableRowsInserted(row, row)
-            status.text = "已加入 ${q.name}"
-        } else {
-            status.text = "${q.name} 已在清單中"
-        }
+        status.text = if (q.channel in watchlist) "${q.name} 已在清單中" else "已加入 ${q.name}"
+        service.add(q.channel)
+        val row = watchlist.indexOf(q.channel)
         table.setRowSelectionInterval(row, row)
         table.scrollRectToVisible(table.getCellRect(row, 0, true))
     }
 
     private fun removeSelected() {
-        val row = table.selectedRow.takeIf { it in watchlist.indices } ?: return
-        watchlist.removeAt(row)
-        model.fireTableRowsDeleted(row, row)
-        if (watchlist.isNotEmpty()) row.coerceAtMost(watchlist.size - 1).let { table.setRowSelectionInterval(it, it) }
-        showSelected()
+        selectedChannel?.let(service::remove)
     }
 
-    private fun move(offset: Int) {
-        val from = table.selectedRow
-        val to = from + offset
-        if (from !in watchlist.indices || to !in watchlist.indices) return
-        watchlist.add(to, watchlist.removeAt(from))
-        model.fireTableRowsUpdated(minOf(from, to), maxOf(from, to))
-        table.setRowSelectionInterval(to, to)
+    private fun move(offset: Int) = service.move(table.selectedRow, table.selectedRow + offset)
+
+    /** 清單可能是別的專案視窗改的：重畫表格，並盡量維持原本選取的股票。 */
+    private fun onWatchlistChanged() {
+        val channel = selectedChannel
+        val oldRow = table.selectedRow
+        model.fireTableDataChanged()
+        if (watchlist.isNotEmpty()) {
+            val row = watchlist.indexOf(channel).takeIf { it >= 0 } ?: oldRow.coerceIn(0, watchlist.size - 1)
+            table.setRowSelectionInterval(row, row)
+        }
+        showSelected()
+        if (isShowing && watchlist.any { it !in quotes }) refresh()
     }
 
     private fun showSelected() = detail.show(watchlist.getOrNull(table.selectedRow)?.let(quotes::get))
@@ -235,8 +251,14 @@ class StockPanel : JPanel(BorderLayout()), Disposable {
     private fun onEdt(block: () -> Unit) =
         ApplicationManager.getApplication().invokeLater(block, ModalityState.any())
 
-    private fun isMarketOpen(): Boolean {
-        val now = ZonedDateTime.now(ZoneId.of("Asia/Taipei"))
+    /** 國定假日不會有當天的報價，所以用報價日期判斷有沒有開市，不必維護假日表。 */
+    private fun hasTodayQuotes(): Boolean =
+        quoteDate.let { it == null || it == taipeiNow().format(DateTimeFormatter.BASIC_ISO_DATE).take(8) }
+
+    private fun taipeiNow() = ZonedDateTime.now(ZoneId.of("Asia/Taipei"))
+
+    private fun isTradingHours(): Boolean {
+        val now = taipeiNow()
         val weekend = now.dayOfWeek == DayOfWeek.SATURDAY || now.dayOfWeek == DayOfWeek.SUNDAY
         return !weekend && now.toLocalTime() in LocalTime.of(9, 0)..LocalTime.of(13, 35)
     }

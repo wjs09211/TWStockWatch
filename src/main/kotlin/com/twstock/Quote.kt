@@ -18,6 +18,8 @@ data class Quote(
     val volume: Long?,
     val bids: List<Level>,
     val asks: List<Level>,
+    /** 報價所屬交易日，格式 yyyyMMdd。 */
+    val date: String,
     val time: String,
 ) {
     val change: Double? get() = if (price != null && previousClose != null) price - previousClose else null

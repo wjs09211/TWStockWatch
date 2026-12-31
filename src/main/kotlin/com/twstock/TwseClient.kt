@@ -47,6 +47,7 @@ object TwseClient {
             volume = o.text("v")?.toLongOrNull(),
             bids = levels(o.text("b"), o.text("g")),
             asks = levels(o.text("a"), o.text("f")),
+            date = o.text("d").orEmpty(),
             time = o.text("t").orEmpty(),
         )
     }
