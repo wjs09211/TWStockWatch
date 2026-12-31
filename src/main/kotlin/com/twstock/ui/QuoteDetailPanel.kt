@@ -53,6 +53,9 @@ internal class QuoteDetailPanel : JPanel(BorderLayout(0, JBUI.scale(10))) {
         add(book, BorderLayout.SOUTH)
     }
 
+    /** 寬度交給捲動區決定，窄視窗時才會跟著縮，不會被切掉。 */
+    override fun getPreferredSize() = Dimension(0, super.getPreferredSize().height)
+
     fun show(q: Quote?) {
         title.text = q?.name ?: "選一檔股票看明細"
         market.text = q?.let { "${it.code} · ${it.market}" }.orEmpty()

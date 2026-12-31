@@ -14,6 +14,7 @@
         </ul>
         <p>To start, open the <b>TW Stock</b> tool window on the right, type a stock code such as <code>2330</code>, and press Enter. The interface is in Traditional Chinese. Rising prices are red and falling prices are green, as is customary in Taiwan.</p>
         <p>Quotes come from the Taiwan Stock Exchange market information website and may be delayed or unavailable. They are for reference only and are not investment advice. This plugin is not affiliated with the Taiwan Stock Exchange.</p>
+        <p><a href="https://github.com/wjs09211/TWStockWatch">Source code</a> | <a href="https://github.com/wjs09211/TWStockWatch/issues">Report an issue</a></p>
         <hr/>
         <p>在 IDE 的工具視窗查看台股報價。</p>
         <ul>
@@ -24,6 +25,7 @@
         </ul>
         <p>使用方式：打開右側的 <b>TW Stock</b> 工具視窗，輸入股票代號（例如 <code>2330</code>）後按 Enter。</p>
         <p>報價來自證交所基本市況報導網站，可能延遲或中斷，僅供參考，不構成投資建議。本插件與臺灣證券交易所無關。</p>
+        <p><a href="https://github.com/wjs09211/TWStockWatch">原始碼</a> | <a href="https://github.com/wjs09211/TWStockWatch/issues">問題回報</a></p>
     ]]></description>
 
     <!-- 只依賴共用平台，因此所有 JetBrains IDE 都能安裝 -->

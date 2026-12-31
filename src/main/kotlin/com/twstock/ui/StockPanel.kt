@@ -22,6 +22,7 @@ import com.twstock.TwseClient
 import com.twstock.WatchlistService
 import java.awt.BorderLayout
 import java.awt.Component
+import java.awt.Dimension
 import java.awt.GridLayout
 import java.awt.event.HierarchyEvent
 import javax.swing.Icon
@@ -70,14 +71,22 @@ class StockPanel : JPanel(BorderLayout()), QuoteService.View, Disposable {
                 add(createToolbar(), BorderLayout.EAST)
             }, BorderLayout.CENTER)
         }
-        val bottom = JPanel(BorderLayout()).apply {
-            border = JBUI.Borders.customLineTop(JBColor.border())
-            add(detail, BorderLayout.CENTER)
-            add(status, BorderLayout.SOUTH)
+        val body = JPanel(BorderLayout())
+        // 視窗變矮時優先保留自選股，明細只用剩下的高度，放不下就捲動，太矮則隱藏
+        val detailScroll = object : JBScrollPane(detail, VERTICAL_SCROLLBAR_AS_NEEDED, HORIZONTAL_SCROLLBAR_NEVER) {
+            override fun getPreferredSize(): Dimension {
+                val tableHeight = table.tableHeader.preferredSize.height + table.rowHeight * MIN_ROWS
+                val left = body.height - tableHeight
+                val height = if (left < JBUI.scale(60)) 0 else minOf(left, super.getPreferredSize().height)
+                return Dimension(0, height)
+            }
         }
+        detailScroll.border = JBUI.Borders.customLineTop(JBColor.border())
+        body.add(JBScrollPane(table).apply { border = JBUI.Borders.customLineTop(JBColor.border()) }, BorderLayout.CENTER)
+        body.add(detailScroll, BorderLayout.SOUTH)
         add(top, BorderLayout.NORTH)
-        add(JBScrollPane(table).apply { border = JBUI.Borders.customLineTop(JBColor.border()) }, BorderLayout.CENTER)
-        add(bottom, BorderLayout.SOUTH)
+        add(body, BorderLayout.CENTER)
+        add(status, BorderLayout.SOUTH)
 
         input.addActionListener { addStock() }
         addHierarchyListener {
@@ -253,6 +262,9 @@ class StockPanel : JPanel(BorderLayout()), QuoteService.View, Disposable {
         }
     }
 }
+
+/** 視窗變矮時，自選股至少保留的列數。 */
+private const val MIN_ROWS = 5
 
 private class IndexCard(name: String) : JPanel(BorderLayout()) {
     private val value = JBLabel(NONE).apply { font = JBFont.label().biggerOn(3f).asBold() }
