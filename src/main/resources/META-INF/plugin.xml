@@ -1,0 +1,29 @@
+<idea-plugin>
+    <!-- 發佈後 id 就不能再改 -->
+    <id>com.twstock.helloworld</id>
+    <name>TW Stock Watch</name>
+    <!-- 發佈前請改成你自己的名稱 -->
+    <vendor>TWStock</vendor>
+
+    <description><![CDATA[
+        <p>Watch Taiwan stock quotes in a tool window: TAIEX and TPEx indices, a personal watchlist, and the five best bids and asks.</p>
+    ]]></description>
+
+    <!-- 只依賴共用平台，因此所有 JetBrains IDE 都能安裝 -->
+    <depends>com.intellij.modules.platform</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <toolWindow id="TW Stock" anchor="right" icon="/icons/stock.svg"
+                    factoryClass="com.twstock.ui.StockToolWindowFactory"/>
+        <postStartupActivity implementation="com.twstock.ui.AutoOpenActivity"/>
+    </extensions>
+
+    <actions>
+        <action id="com.twstock.helloworld.HelloWorldAction"
+                class="com.twstock.helloworld.HelloWorldAction"
+                text="Hello World"
+                description="Show a Hello World dialog">
+            <add-to-group group-id="ToolsMenu" anchor="first"/>
+        </action>
+    </actions>
+</idea-plugin>
