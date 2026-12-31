@@ -54,3 +54,7 @@ org.gradle.java.installations.paths=/Users/<你的帳號>/Applications/RubyMine.
 報價來自[證交所基本市況報導](https://mis.twse.com.tw/)網站使用的介面。它不是有正式文件的 API，格式可能變動，請求太頻繁也可能被封鎖 IP。插件因此限制整個 IDE 至少間隔 5 秒才查詢一次，失敗後會逐步拉長到 5 分鐘。
 
 報價僅供參考，不構成投資建議。
+
+## 授權
+
+[PolyForm Noncommercial 1.0.0](LICENSE.md)：可以自由使用、修改和分享，但**不得用於商業用途**。轉發時請附上授權條款與著作權聲明。
