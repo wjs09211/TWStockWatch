@@ -10,17 +10,12 @@ object TwseClient {
     const val TAIEX = "tse_t00.tw"
     const val TPEX = "otc_o00.tw"
 
+    /** 一次請求查完所有 [channels]；呼叫端負責控制頻率與數量，見 [QuoteService]。 */
     fun fetch(channels: List<String>): List<Quote> {
-        // 分批查詢，避免網址過長
-        return channels.distinct().chunked(50).flatMap { batch ->
-            val exCh = URLEncoder.encode(batch.joinToString("|"), Charsets.UTF_8)
-            val url = "https://mis.twse.com.tw/stock/api/getStockInfo.jsp?json=1&delay=0&ex_ch=$exCh"
-            parse(HttpRequests.request(url).connectTimeout(10_000).readTimeout(10_000).readString())
-        }
+        val exCh = URLEncoder.encode(channels.distinct().joinToString("|"), Charsets.UTF_8)
+        val url = "https://mis.twse.com.tw/stock/api/getStockInfo.jsp?json=1&delay=0&ex_ch=$exCh"
+        return parse(HttpRequests.request(url).connectTimeout(10_000).readTimeout(10_000).readString())
     }
-
-    /** 依代號查詢；不知道是上市或上櫃，所以兩邊都問。查無此代號時回傳 null。 */
-    fun lookup(code: String): Quote? = fetch(listOf("tse_$code.tw", "otc_$code.tw")).firstOrNull()
 
     internal fun parse(json: String): List<Quote> {
         val items = JsonParser.parseString(json).asJsonObject.getAsJsonArray("msgArray") ?: return emptyList()

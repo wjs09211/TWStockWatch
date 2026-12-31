@@ -7,7 +7,7 @@ plugins {
 }
 
 group = "com.twstock"
-version = "0.1.0"
+version = "0.1.1"
 
 repositories {
     mavenCentral()
@@ -21,6 +21,7 @@ dependencies {
         val localIdePath = providers.gradleProperty("localIdePath").orNull
         if (localIdePath != null) local(localIdePath) else intellijIdeaCommunity("2024.3")
     }
+    testImplementation("junit:junit:4.13.2")
 }
 
 kotlin {
@@ -54,7 +55,7 @@ intellijPlatform {
 }
 
 // 用本機的 PyCharm 開測試 IDE（免授權）：./gradlew runPyCharm
-val runPyCharm by intellijPlatformTesting.runIde.registering {
+intellijPlatformTesting.runIde.register("runPyCharm") {
     localPath = file(providers.gradleProperty("pyCharmPath").getOrElse("/Applications/PyCharm.app"))
 }
 
