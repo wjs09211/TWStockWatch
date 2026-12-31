@@ -57,4 +57,4 @@ org.gradle.java.installations.paths=/Users/<你的帳號>/Applications/RubyMine.
 
 ## 授權
 
-[PolyForm Noncommercial 1.0.0](LICENSE.md)：可以自由使用、修改和分享，但**不得用於商業用途**。轉發時請附上授權條款與著作權聲明。
+[MIT + Commons Clause](LICENSE.md)：可以自由使用（包含上班時使用）、修改和分享，但**不得販售**本軟體，或以它的功能為主的付費產品與服務。轉發時請附上授權條款與著作權聲明。
