@@ -54,9 +54,9 @@ intellijPlatform {
     }
 }
 
-// 用本機的 PyCharm 開測試 IDE（免授權）：./gradlew runPyCharm
-intellijPlatformTesting.runIde.register("runPyCharm") {
-    localPath = file(providers.gradleProperty("pyCharmPath").getOrElse("/Applications/PyCharm.app"))
+// 用指定的 IDE 開測試環境：./gradlew runLocalIde -PidePath=<IDE 路徑>；沒指定就用編譯時的平台
+intellijPlatformTesting.runIde.register("runLocalIde") {
+    providers.gradleProperty("idePath").orNull?.let { localPath = file(it) }
 }
 
 tasks.withType<RunIdeTask>().configureEach {

@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """模擬台股盤中：啟動假的報價伺服器，並用調整過的時鐘開啟測試 IDE。資料全是假的。
 
-用法：python3 dev/simulate_market.py [情境] [其他 gradle 參數...]
+用法：python3 dev/simulate_market.py [情境] [-PidePath=<IDE 路徑>] [其他 gradle 參數...]
   open     08:59:30 開始，經歷開盤（預設）
   close    13:34:30 開始，經歷收盤
   holiday  平日休市，只有前一個交易日的報價
   blocked  盤中，30 秒後開始斷線 60 秒，模擬 IP 被擋
+
+沒指定 idePath 時，用編譯時的平台開啟。
 """
 import json
 import random
@@ -124,7 +126,7 @@ def main():
     url = f"http://127.0.0.1:{server.server_port}/stock/api/getStockInfo.jsp"
     demo = root / "build" / "demo"
     demo.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["./gradlew", "runPyCharm", f"-PtwstockApiUrl={url}",
+    subprocess.run(["./gradlew", "runLocalIde", f"-PtwstockApiUrl={url}",
                     f"-PtwstockNow={market.start.isoformat()}", f"--args={demo}", *args], cwd=root)
 
 
